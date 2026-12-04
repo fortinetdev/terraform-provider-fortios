@@ -449,9 +449,15 @@ func mergeBlock(tf_list, rsp_list []interface{}, api_mkey, tf_mkey string) []int
 		}
 	}
 
-	// add items only in response
-	for _, idx := range mkey_index_map {
-		v := rsp_list[idx].(map[string]interface{})
+	// add items only in response, in the response's order (ranging over the map gave a random order)
+	for i, raw := range rsp_list {
+		if raw == nil {
+			continue
+		}
+		if idx, ok := mkey_index_map[mkeyToString(raw.(map[string]interface{})[api_mkey])]; !ok || idx != i {
+			continue
+		}
+		v := raw.(map[string]interface{})
 		if len(tf_list) == 0 {
 			v["tf_exist"] = true
 		} else if zeroCount > 0 {
