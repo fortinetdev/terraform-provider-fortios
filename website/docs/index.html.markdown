@@ -172,7 +172,7 @@ The following arguments are supported:
 
 * `insecure` - (Optional) Control whether the Provider to perform insecure SSL requests. If omitted, the `FORTIOS_INSECURE` environment variable is used. If neither is set, default value is `false`.
 
-* `cabundlefile` - (Optional) The path of a custom CA bundle file. You can specify a path to the file, or you can specify it by the `FORTIOS_CA_CABUNDLE` environment variable.
+* `cabundlefile` - (Optional) The path of a custom CA bundle file. You can specify a path to the file, or you can specify it by the `FORTIOS_CA_CABUNDLE` environment variable. When `insecure` is `false` and neither `cabundlefile` nor `cabundlecontent` is set, the FortiGate certificate is verified against the system's trusted root CAs. When a CA bundle is set, it replaces the system's trusted root CAs.
 
 * `cabundlecontent` - (Optional) The content of a custom CA bundle file. Note: `cabundlefile` and `cabundlecontent` cannot exist at the same time! Please only configure one of them.
 
@@ -315,7 +315,7 @@ The following arguments are supported:
 
 * `fmg_insecure` - (Optional) Control whether the Provider to perform insecure SSL requests. If omitted, the `FORTIOS_FMG_INSECURE` environment variable is used. If neither is set, default value is `false`.
 
-* `fmg_cabundlefile` - (Optional) The path of a custom CA bundle file. You can specify a path to the file, or you can specify it by the `FORTIOS_FMG_CABUNDLE` environment variable.
+* `fmg_cabundlefile` - (Optional) The path of a custom CA bundle file. You can specify a path to the file, or you can specify it by the `FORTIOS_FMG_CABUNDLE` environment variable. When `fmg_insecure` is `false` and no CA bundle is set, the FortiManager certificate is verified against the system's trusted root CAs. When a CA bundle is set, it replaces the system's trusted root CAs.
 
 ## Release
 Check out the FortiOS provider release notes and additional information from: [the FortiOS provider releases](https://github.com/fortinetdev/terraform-provider-fortios/releases).

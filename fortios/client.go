@@ -215,6 +215,8 @@ func createFortiOSClient(fClient *FortiClient, c *Config) error {
 			}
 
 			pool.AppendCertsFromPEM(caCert)
+			// Verify against the CA bundle and cacert only, not the system roots.
+			config.RootCAs = pool
 		}
 
 		if auth.ClientCert == "" {
@@ -241,9 +243,8 @@ func createFortiOSClient(fClient *FortiClient, c *Config) error {
 		config.InsecureSkipVerify = *c.Insecure
 	}
 
-	if config.InsecureSkipVerify == false && auth.CABundle == "" && auth.CABundleContent == "" {
-		return fmt.Errorf("Error getting CA Bundle, CA Bundle should be set when insecure is false")
-	}
+	// With no CA bundle or cacert configured, config.RootCAs stays nil and
+	// the certificate is verified against the system root store.
 
 	tr := &http.Transport{
 		TLSClientConfig: config,
@@ -333,9 +334,9 @@ func createFortiManagerClient(fClient *FortiClient, c *Config) error {
 				return fmt.Errorf("Error appending cert from PEM")
 			}
 			config.RootCAs = pool
-		} else {
-			return fmt.Errorf("Error getting CA Bundle, CA Bundle should be set when insecure is false")
 		}
+		// With no CA bundle, config.RootCAs stays nil and the certificate is
+		// verified against the system root store.
 	}
 
 	tr := &http.Transport{
