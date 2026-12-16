@@ -83,6 +83,21 @@ func (c *Config) CreateClient() (interface{}, error) {
 	return &fClient, nil
 }
 
+// CreateUnconnectedClient returns a FortiClient that has not contacted any device.
+func (c *Config) CreateUnconnectedClient() (interface{}, error) {
+	a := auth.NewAuth(c.Hostname, c.Token, c.Username, c.Password, c.CABundle, c.CABundleContent, c.PeerAuth, c.CaCert, c.ClientCert, c.ClientKey, c.Vdom, c.HTTPProxy, c.UpdateIfExist)
+
+	fc, err := forticlient.NewClient(a, &http.Client{Timeout: time.Second * 250})
+	if err != nil {
+		return nil, fmt.Errorf("Error create fortios client: %v", err)
+	}
+
+	return &FortiClient{
+		Client:             fc,
+		ClientFortimanager: fmgclient.NewEmptyClient(),
+	}, nil
+}
+
 func bFortiOSHostnameExist(c *Config) bool {
 	if c.Hostname == "" {
 		if os.Getenv("FORTIOS_ACCESS_HOSTNAME") == "" {

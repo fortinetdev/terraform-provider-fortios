@@ -9,6 +9,8 @@
 package fortios
 
 import (
+	"log"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -1176,6 +1178,28 @@ func providerConfigure(d *schema.ResourceData) (interface{}, error) {
 		config.FMG_Insecure = &insecure
 	}
 
+	if connectionSettingsUnknown(d) {
+		log.Printf("[INFO] FortiOS connection settings are not known yet; configuring the provider without connecting")
+		return config.CreateUnconnectedClient()
+	}
+
 	// Create Client for later connections
 	return config.CreateClient()
+}
+
+// connectionSettingsUnknown reports whether any FortiOS or FortiManager connection argument is unknown.
+func connectionSettingsUnknown(d *schema.ResourceData) bool {
+	raw := d.GetRawConfig()
+	if !raw.IsKnown() {
+		return true
+	}
+	if raw.IsNull() {
+		return false
+	}
+	for _, name := range []string{"hostname", "token", "username", "password", "fmg_hostname", "fmg_username", "fmg_passwd"} {
+		if !raw.GetAttr(name).IsKnown() {
+			return true
+		}
+	}
+	return false
 }
