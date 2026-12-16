@@ -83,6 +83,11 @@ func delete(requestInput *requestInput) (err error) {
 	var result map[string]interface{}
 	json.Unmarshal([]byte(string(body)), &result)
 
+	if fortiAPIHttpStatus404Checking(result) {
+		log.Printf("[INFO] %s %s: the object no longer exists, treating the delete as done", method, path)
+		return nil
+	}
+
 	err = fortiAPIErrorFormat(result, string(body))
 
 	return
