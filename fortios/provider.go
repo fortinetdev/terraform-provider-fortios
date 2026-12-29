@@ -1189,7 +1189,7 @@ func providerConfigure(d *schema.ResourceData) (interface{}, error) {
 	return config.CreateClient()
 }
 
-// connectionSettingsUnknown reports whether the FortiOS hostname is unknown, or whether no credential source is available because the token is unknown and username and password are not both set.
+// connectionSettingsUnknown reports whether the FortiOS hostname is unknown, or whether no credential source is usable and at least one credential argument is unknown.
 func connectionSettingsUnknown(d *schema.ResourceData) bool {
 	raw := d.GetRawConfig()
 	if !raw.IsKnown() {
@@ -1201,10 +1201,17 @@ func connectionSettingsUnknown(d *schema.ResourceData) bool {
 	if !raw.GetAttr("hostname").IsKnown() {
 		return true
 	}
-	if raw.GetAttr("token").IsKnown() {
+
+	tokenUsable := credentialSet(raw, "token", "FORTIOS_ACCESS_TOKEN")
+	userpassUsable := credentialSet(raw, "username", "FORTIOS_ACCESS_USERNAME") &&
+		credentialSet(raw, "password", "FORTIOS_ACCESS_PASSWORD")
+	if tokenUsable || userpassUsable {
 		return false
 	}
-	return !(credentialSet(raw, "username", "FORTIOS_ACCESS_USERNAME") && credentialSet(raw, "password", "FORTIOS_ACCESS_PASSWORD"))
+
+	return !raw.GetAttr("token").IsKnown() ||
+		!raw.GetAttr("username").IsKnown() ||
+		!raw.GetAttr("password").IsKnown()
 }
 
 // credentialSet reports whether a credential argument is known and set, either in the configuration or through its environment variable.
