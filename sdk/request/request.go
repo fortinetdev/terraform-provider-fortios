@@ -466,10 +466,8 @@ func (r *Request) LoginToken() (string, *Cookies, error) {
 
 	rsp, err := r.Config.HTTPCon.Do(req)
 	if err != nil {
-		if strings.Contains(err.Error(), "x509: ") {
-			err = fmt.Errorf("HTTP request error: %v", err)
-			return token, cookies, err
-		}
+		err = fmt.Errorf("HTTP request error: %v", err)
+		return token, cookies, err
 	}
 
 	log.Printf("[DEBUG] LoginToken HTTP response: %+v", rsp)
@@ -553,10 +551,8 @@ func (r *Request) LoginSession() (*Cookies, error) {
 
 	rsp, err := r.Config.HTTPCon.Do(req)
 	if err != nil {
-		if strings.Contains(err.Error(), "x509: ") {
-			err = fmt.Errorf("HTTP request error: %v", err)
-			return nil, err
-		}
+		err = fmt.Errorf("HTTP request error: %v", err)
+		return nil, err
 	}
 
 	if rsp == nil {

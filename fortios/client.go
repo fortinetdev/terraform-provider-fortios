@@ -3,6 +3,7 @@ package fortios
 import (
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"io/ioutil"
 	"log"
@@ -83,11 +84,20 @@ func (c *Config) CreateClient() (interface{}, error) {
 	return &fClient, nil
 }
 
-// CreateUnconnectedClient returns a FortiClient that has not contacted any device.
-func (c *Config) CreateUnconnectedClient() (interface{}, error) {
-	a := auth.NewAuth(c.Hostname, c.Token, c.Username, c.Password, c.CABundle, c.CABundleContent, c.PeerAuth, c.CaCert, c.ClientCert, c.ClientKey, c.Vdom, c.HTTPProxy, c.UpdateIfExist)
+var errConnectionSettingsUnknown = errors.New("the FortiOS connection settings are not known at plan time, so no request can be sent; they are resolved at apply")
 
-	fc, err := forticlient.NewClient(a, &http.Client{Timeout: time.Second * 250})
+type unconnectedTransport struct{}
+
+func (unconnectedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Body != nil {
+		req.Body.Close()
+	}
+	return nil, errConnectionSettingsUnknown
+}
+
+// CreateUnconnectedClient returns a FortiClient that carries no connection settings and fails every request with errConnectionSettingsUnknown.
+func (c *Config) CreateUnconnectedClient() (interface{}, error) {
+	fc, err := forticlient.NewClient(&auth.Auth{}, &http.Client{Transport: unconnectedTransport{}})
 	if err != nil {
 		return nil, fmt.Errorf("Error create fortios client: %v", err)
 	}
