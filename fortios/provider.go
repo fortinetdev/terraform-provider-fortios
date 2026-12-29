@@ -9,6 +9,10 @@
 package fortios
 
 import (
+	"log"
+	"os"
+
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -1176,6 +1180,48 @@ func providerConfigure(d *schema.ResourceData) (interface{}, error) {
 		config.FMG_Insecure = &insecure
 	}
 
+	if connectionSettingsUnknown(d) {
+		log.Printf("[INFO] FortiOS connection settings are not known yet; configuring the provider without connecting")
+		return config.CreateUnconnectedClient()
+	}
+
 	// Create Client for later connections
 	return config.CreateClient()
+}
+
+// connectionSettingsUnknown reports whether the FortiOS hostname is unknown, or whether no credential source is usable and at least one credential argument is unknown.
+func connectionSettingsUnknown(d *schema.ResourceData) bool {
+	raw := d.GetRawConfig()
+	if !raw.IsKnown() {
+		return true
+	}
+	if raw.IsNull() {
+		return false
+	}
+	if !raw.GetAttr("hostname").IsKnown() {
+		return true
+	}
+
+	tokenUsable := credentialSet(raw, "token", "FORTIOS_ACCESS_TOKEN")
+	userpassUsable := credentialSet(raw, "username", "FORTIOS_ACCESS_USERNAME") &&
+		credentialSet(raw, "password", "FORTIOS_ACCESS_PASSWORD")
+	if tokenUsable || userpassUsable {
+		return false
+	}
+
+	return !raw.GetAttr("token").IsKnown() ||
+		!raw.GetAttr("username").IsKnown() ||
+		!raw.GetAttr("password").IsKnown()
+}
+
+// credentialSet reports whether a credential argument is known and set, either in the configuration or through its environment variable.
+func credentialSet(raw cty.Value, name string, env string) bool {
+	v := raw.GetAttr(name)
+	if !v.IsKnown() {
+		return false
+	}
+	if !v.IsNull() && v.AsString() != "" {
+		return true
+	}
+	return os.Getenv(env) != ""
 }
